@@ -74,3 +74,18 @@ def test_ratio_between_equator_and_60_north():
 
     #Assert: same longitude gap, so cos(60°) = 0.5 should halve the distance
     assert north_distance == pytest.approx(0.5 * equator_distance, rel=1e-4)
+
+def test_distance_matches_reference_between_two_cities():
+    #Arrange
+    lat1, lon1 = 27.075023, 74.925993
+    lat2, lon2 = 24.728641, 83.283434
+    # Reference: straight-line distance from Google Maps' measure tool, 875.49 km.
+    # The figure is rounded to 10 m, and the tool appears to use a spherical model,
+    # so this checks our code against an outside number, not sphere vs real Earth.
+    reference_m = 875490
+
+    #Act
+    distance = haversine_distance(lat1, lon1, lat2, lon2)
+
+    #Assert: ~9 m allowed; observed gap was under 1 m
+    assert distance == pytest.approx(reference_m, rel=1e-5)
