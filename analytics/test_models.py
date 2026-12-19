@@ -3,6 +3,7 @@ from dataclasses import FrozenInstanceError
 from models import GPSPoint
 import pytest
 
+
 def test_point_without_optional_fields_has_none():
     #Arrange
     timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
@@ -14,26 +15,67 @@ def test_point_without_optional_fields_has_none():
     assert point.elevation is None
     assert point.accuracy is None
 
+
 def test_point_keeps_optional_fields():
     #Arrange
     timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
-    elevation = 215.0  
+    elevation = 215.0
     accuracy = 5.0
 
-    #Act 
-    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp, elevation=elevation, accuracy=accuracy)
+    #Act
+    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp,
+                     elevation=elevation, accuracy=accuracy)
 
     #Assert
     assert point.elevation == elevation
     assert point.accuracy == accuracy
 
+
 def test_point_cannot_be_modified():
     #Arrange
     timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp)
 
-    #Act
-    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp, elevation=215.0, accuracy=5.0)
-
-    #Assert
+    #Act and Assert
     with pytest.raises(FrozenInstanceError):
         point.latitude = 79.0
+
+
+def test_latitude_too_high():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 13, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="latitude"):
+        GPSPoint(latitude=91.0, longitude=77.0, timestamp=timestamp)
+
+
+def test_latitude_too_low():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 13, 30, 45, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="latitude"):
+        GPSPoint(latitude=-91.0, longitude=77.0, timestamp=timestamp)
+
+
+def test_latitude_upper_boundary_is_valid():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 13, 0, 0, tzinfo=timezone.utc)
+
+    #Act
+    point = GPSPoint(latitude=90.0, longitude=77.0, timestamp=timestamp)
+
+    #Assert
+    assert point.latitude == 90.0
+
+
+def test_latitude_lower_boundary_is_valid():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 13, 0, 0, tzinfo=timezone.utc)
+
+    #Act
+    point = GPSPoint(latitude=-90.0, longitude=77.0, timestamp=timestamp)
+
+    #Assert
+    assert point.latitude == -90.0
