@@ -4,7 +4,7 @@ StrideLab is a mobile-first running analytics platform. It tracks users' runs wi
 
 ## Status
 
-Early development. Nothing runs yet.
+Early development. 
 
 ## Planned stack
 
