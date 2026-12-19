@@ -79,3 +79,39 @@ def test_latitude_lower_boundary_is_valid():
 
     #Assert
     assert point.latitude == -90.0
+
+def test_longitude_too_high():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 13, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="longitude"):
+        GPSPoint(latitude=28.0, longitude=180.1, timestamp=timestamp)
+
+def test_longitude_too_low():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 13, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="longitude"):
+        GPSPoint(latitude=28.0, longitude=-181.0, timestamp=timestamp)
+
+def test_longitude_upper_boundary_is_valid():
+    #Arrange
+        timestamp = datetime(2026, 12, 19, 13, 0, 0, tzinfo=timezone.utc)
+    
+        #Act
+        point = GPSPoint(latitude=28.0, longitude=180.0, timestamp=timestamp)
+    
+        #Assert
+        assert point.longitude == 180.0
+
+def test_longitude_lower_boundary_is_valid():
+    #Arrange
+        timestamp = datetime(2026, 12, 19, 13, 0, 0, tzinfo=timezone.utc)
+    
+        #Act
+        point = GPSPoint(latitude=28.0, longitude=-180.0, timestamp=timestamp)
+    
+        #Assert
+        assert point.longitude == -180.0
