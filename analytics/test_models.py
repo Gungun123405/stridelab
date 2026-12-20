@@ -162,3 +162,21 @@ def test_zero_accuracy_is_valid():
 
     #Assert
     assert point.accuracy == 0.0
+
+def test_nan_latitude_is_rejected():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="latitude"):
+        GPSPoint(latitude=float("nan"), longitude=77.0, timestamp=timestamp)
+
+
+def test_infinite_elevation_is_rejected():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="elevation"):
+        GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp,
+                 elevation=float("inf"))

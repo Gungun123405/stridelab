@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -11,6 +12,11 @@ class GPSPoint:
     accuracy: float | None = None
 
     def __post_init__(self):
+        for name in ("latitude", "longitude", "elevation", "accuracy"):
+            value = getattr(self, name)
+            if value is not None and not math.isfinite(value):
+                raise ValueError(f"{name} must be a finite number, got {value}")
+
         if self.latitude < -90 or self.latitude > 90:
             raise ValueError(
                 f"latitude must be between -90 and 90, got {self.latitude}"
