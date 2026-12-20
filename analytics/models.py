@@ -24,6 +24,9 @@ class GPSPoint:
         if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
             raise ValueError("timestamp must include a time zone")
 
+        if self.accuracy is not None and self.accuracy < 0:
+            raise ValueError(f"accuracy must not be negative, got {self.accuracy}")
+
         # The class is frozen, so a normal assignment would be refused.
         # object.__setattr__ is safe here: we are normalizing the value during
         # construction, before any other code can see the point.

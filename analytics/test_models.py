@@ -142,3 +142,23 @@ def test_non_utc_timestamp_is_converted_to_utc():
     assert point.timestamp.utcoffset() == timedelta(0)
     assert point.timestamp.hour == 7
     assert point.timestamp.minute == 0
+
+
+def test_negative_accuracy_is_rejected():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="accuracy"):
+        GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp, accuracy=-1.0)
+
+
+def test_zero_accuracy_is_valid():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act
+    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp, accuracy=0.0)
+
+    #Assert
+    assert point.accuracy == 0.0
