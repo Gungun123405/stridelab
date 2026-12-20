@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @dataclass(frozen=True)
@@ -20,3 +20,11 @@ class GPSPoint:
             raise ValueError(
                 f"longitude must be between -180 and 180, got {self.longitude}"
             )
+
+        if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+            raise ValueError("timestamp must include a time zone")
+
+        # The class is frozen, so a normal assignment would be refused.
+        # object.__setattr__ is safe here: we are normalizing the value during
+        # construction, before any other code can see the point.
+        object.__setattr__(self, "timestamp", self.timestamp.astimezone(timezone.utc))
