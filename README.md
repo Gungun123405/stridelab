@@ -27,7 +27,7 @@ The real mobile app, web dashboard, Node.js backend, database, authentication, s
 
 ### Known limitations
 
-- Pace is calculated from elapsed time, so pauses and the wait for the first GPS fix are counted. There is no separate moving time yet, so a recording of a phone sitting still gives a meaningless pace.
+- Pace has both an elapsed-time and a moving-time version. Moving time uses a simple speed rule (0.5 m/s) and can mistake GPS drift for movement on a phone that is lying still.
 - The cleaning thresholds (50 m accuracy, 12 m/s speed) are initial values, checked against only a few real recordings and not tuned.
 
 ## Planned stack
