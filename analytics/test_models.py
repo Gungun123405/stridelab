@@ -180,3 +180,55 @@ def test_infinite_elevation_is_rejected():
     with pytest.raises(ValueError, match="elevation"):
         GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp,
                  elevation=float("inf"))
+
+
+def test_speed_defaults_to_none():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act
+    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp)
+
+    #Assert
+    assert point.speed is None
+
+
+def test_point_keeps_speed():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act
+    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp, speed=1.4)
+
+    #Assert
+    assert point.speed == 1.4
+
+
+def test_negative_speed_is_rejected():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="speed"):
+        GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp, speed=-0.5)
+
+
+def test_zero_speed_is_valid():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act
+    point = GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp, speed=0.0)
+
+    #Assert
+    assert point.speed == 0.0
+
+
+def test_nan_speed_is_rejected():
+    #Arrange
+    timestamp = datetime(2026, 12, 19, 7, 0, 0, tzinfo=timezone.utc)
+
+    #Act and Assert
+    with pytest.raises(ValueError, match="speed"):
+        GPSPoint(latitude=28.0, longitude=77.0, timestamp=timestamp,
+                 speed=float("nan"))

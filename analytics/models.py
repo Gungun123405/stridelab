@@ -10,9 +10,10 @@ class GPSPoint:
     timestamp: datetime
     elevation: float | None = None
     accuracy: float | None = None
+    speed: float | None = None
 
     def __post_init__(self):
-        for name in ("latitude", "longitude", "elevation", "accuracy"):
+        for name in ("latitude", "longitude", "elevation", "accuracy", "speed"):
             value = getattr(self, name)
             if value is not None and not math.isfinite(value):
                 raise ValueError(f"{name} must be a finite number, got {value}")
@@ -32,6 +33,9 @@ class GPSPoint:
 
         if self.accuracy is not None and self.accuracy < 0:
             raise ValueError(f"accuracy must not be negative, got {self.accuracy}")
+
+        if self.speed is not None and self.speed < 0:
+            raise ValueError(f"speed must not be negative, got {self.speed}")
 
         # The class is frozen, so a normal assignment would be refused.
         # object.__setattr__ is safe here: we are normalizing the value during

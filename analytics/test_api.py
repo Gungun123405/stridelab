@@ -130,3 +130,66 @@ def test_empty_list_is_rejected():
     response = client.post("/analyze/points", json=[])
 
     assert response.status_code == 422
+
+
+def phone_line(t, lat, lon=77.0, acc=5.0, speed=1.0):
+    return f'{{"t": {t}, "lat": {lat}, "lon": {lon}, "acc": {acc}, "speed": {speed}}}'
+
+
+def test_phone_file_is_analyzed_and_bad_lines_are_reported():
+    #Arrange: three good lines and a damaged last line
+    base = 1798078169777
+    text = "\n".join([
+        phone_line(base, 28.0),
+        phone_line(base + 30000, 28.001),
+        phone_line(base + 60000, 28.002),
+        '{"t": 17980',
+    ])
+
+    #Act
+    response = client.post("/analyze/phone", content=text)
+
+    #Assert
+    assert response.status_code == 200
+    body = response.json()
+    assert body["summary"]["total_distance_m"] == pytest.approx(
+        haversine_distance(28.0, 77.0, 28.002, 77.0)
+    )
+    assert body["summary"]["elapsed_s"] == 60
+    assert body["cleaning"]["points_used"] == 3
+    assert body["import"]["lines_skipped"] == 1
+
+
+def test_phone_file_without_valid_points_is_rejected():
+    #Act
+    response = client.post("/analyze/phone", content="not json\n{}\n")
+
+    #Assert
+    assert response.status_code == 422
+    assert "no valid points" in response.json()["detail"]
+
+
+def test_json_point_with_speed_is_accepted():
+    #Arrange
+    points = [
+        json_point(28.0, 77.0, 0, speed=1.2),
+        json_point(28.001, 77.0, 30, speed=1.3),
+    ]
+
+    #Act
+    response = client.post("/analyze/points", json=points)
+
+    #Assert
+    assert response.status_code == 200
+
+
+def test_json_point_with_negative_speed_is_rejected():
+    #Arrange
+    points = [json_point(28.0, 77.0, 0, speed=-1.0)]
+
+    #Act
+    response = client.post("/analyze/points", json=points)
+
+    #Assert
+    assert response.status_code == 422
+    assert "speed" in response.json()["detail"]
