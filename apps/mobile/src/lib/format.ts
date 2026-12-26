@@ -23,7 +23,7 @@ export const STATUS_LABEL: Record<RunStatus, string> = {
 };
 
 export const SYNC_LABEL: Record<SyncStatus, string> = {
-  pending: "Waiting to upload",
+  pending: "Not uploaded yet",
   uploading: "Uploading",
   synced: "Uploaded",
   failed: "Upload failed",

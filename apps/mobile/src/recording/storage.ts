@@ -79,3 +79,40 @@ export function deleteRunFiles(id: string): void {
     if (file.exists) file.delete();
   }
 }
+
+function isFinishedRunMeta(value: unknown): value is FinishedRunMeta {
+  if (typeof value !== "object" || value === null) return false;
+  const run = value as Record<string, unknown>;
+  return (
+    typeof run.id === "string" &&
+    typeof run.startedAt === "number" &&
+    typeof run.endedAt === "number" &&
+    Array.isArray(run.pauses)
+  );
+}
+
+/** Finished runs, newest first. Stage 4 replaces this with a database query. */
+export function listFinishedRuns(): FinishedRunMeta[] {
+  const runs: FinishedRunMeta[] = [];
+  for (const entry of runsDirectory().list()) {
+    if (!(entry instanceof File) || !entry.name.endsWith(".meta.json")) continue;
+    try {
+      const parsed: unknown = JSON.parse(entry.textSync());
+      if (isFinishedRunMeta(parsed)) runs.push(parsed);
+    } catch {
+      // a damaged file: skip it
+    }
+  }
+  return runs.sort((a, b) => b.startedAt - a.startedAt);
+}
+
+export function readRunMeta(id: string): FinishedRunMeta | null {
+  const file = metaFileFor(id);
+  if (!file.exists) return null;
+  try {
+    const parsed: unknown = JSON.parse(file.textSync());
+    return isFinishedRunMeta(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
