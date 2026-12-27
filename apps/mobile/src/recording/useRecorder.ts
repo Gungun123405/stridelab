@@ -2,6 +2,8 @@ import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 
+import { getReadyDb } from "@/db/ready";
+import { loadPoints } from "@/db/runRepo";
 import type { ActiveRun, FinishedRunMeta } from "@/lib/types";
 import {
   discardRun,
@@ -15,7 +17,6 @@ import {
 } from "@/recording/recorder";
 import { activeDurationMs } from "@/recording/runMachine";
 import { describeSignal, type Signal } from "@/recording/signal";
-import { readPoints } from "@/recording/storage";
 import { computeStats, type RunStats } from "@/recording/stats";
 
 /**
@@ -57,24 +58,41 @@ export function useRecorder() {
       return;
     }
 
+    let cancelled = false;
+    let ticking = false;
     let ticks = 0;
-    const tick = () => {
-      const now = Date.now();
-      const points = readPoints(active.id);
-      setClockMs(activeDurationMs(active, now));
-      setStats(computeStats(points, active.pauses, now));
-      setSignal(describeSignal(points, now));
-      setHasPoints(points.length > 0);
 
-      ticks += 1;
-      if (active.status === "recording" && ticks % 5 === 0) {
-        Location.hasServicesEnabledAsync().then((enabled) => setLocationOff(!enabled));
+    const tick = async () => {
+      if (ticking) return; // never let two refreshes overlap
+      ticking = true;
+      try {
+        const now = Date.now();
+        const points = await loadPoints(await getReadyDb(), active.id);
+        if (cancelled) return;
+
+        setClockMs(activeDurationMs(active, now));
+        setStats(computeStats(points, active.pauses, now));
+        setSignal(describeSignal(points, now));
+        setHasPoints(points.length > 0);
+
+        ticks += 1;
+        if (active.status === "recording" && ticks % 5 === 0) {
+          const enabled = await Location.hasServicesEnabledAsync();
+          if (!cancelled) setLocationOff(!enabled);
+        }
+      } catch (error) {
+        console.warn("Could not refresh the run:", error);
+      } finally {
+        ticking = false;
       }
     };
 
     tick();
     const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
   }, [active]);
 
   const guarded = useCallback(async (action: () => Promise<void>) => {
@@ -125,7 +143,7 @@ export function useRecorder() {
   const recover = () =>
     guarded(async () => {
       if (!active) return;
-      const meta = recoverRun(active);
+      const meta = await recoverRun(active);
       setActive(null);
       setLastFinished(meta);
     });

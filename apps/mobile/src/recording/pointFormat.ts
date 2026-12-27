@@ -5,24 +5,37 @@ import type { Point } from "@/lib/types";
 // One JSON object per line, with the same short field names the Python importer reads:
 // t (Unix milliseconds, UTC), lat, lon, acc (metres), speed (metres per second).
 
-export function locationsToLines(locations: LocationObject[]): string {
-  if (locations.length === 0) return "";
+/** Converts what the phone delivers into our own point shape. A negative speed means "unknown". */
+export function locationsToPoints(locations: LocationObject[]): Point[] {
+  return locations.map((location) => ({
+    timestamp: location.timestamp,
+    latitude: location.coords.latitude,
+    longitude: location.coords.longitude,
+    accuracy: location.coords.accuracy,
+    speed:
+      location.coords.speed !== null && location.coords.speed >= 0 ? location.coords.speed : null,
+  }));
+}
+
+/** The text file the analytics service reads: one JSON object per line. */
+export function pointsToLines(points: Point[]): string {
+  if (points.length === 0) return "";
   return (
-    locations
-      .map((location) =>
+    points
+      .map((point) =>
         JSON.stringify({
-          t: location.timestamp,
-          lat: location.coords.latitude,
-          lon: location.coords.longitude,
-          acc: location.coords.accuracy,
-          speed: location.coords.speed,
+          t: point.timestamp,
+          lat: point.latitude,
+          lon: point.longitude,
+          acc: point.accuracy ?? null,
+          speed: point.speed ?? null,
         })
       )
       .join("\n") + "\n"
   );
 }
 
-/** Reads a points file. Damaged lines (for example one cut off by a crash) are skipped. */
+/** Reads a points file (the earlier version's format, and shared files). Damaged lines (for example one cut off by a crash) are skipped. */
 export function parsePoints(text: string): Point[] {
   const points: Point[] = [];
 

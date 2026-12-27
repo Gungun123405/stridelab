@@ -1,17 +1,44 @@
 import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import { Alert, Button, ScrollView, StyleSheet, Text } from "react-native";
 
+import { getReadyDb } from "@/db/ready";
+import { loadPoints, loadRun } from "@/db/runRepo";
 import { formatClock, formatDateTime, formatKm, formatPace, SYNC_LABEL } from "@/lib/format";
+import type { FinishedRunMeta, Point } from "@/lib/types";
 import { finishedDurationMs } from "@/recording/runMachine";
 import { shareRunPoints } from "@/recording/share";
 import { computeStats } from "@/recording/stats";
-import { readPoints, readRunMeta } from "@/recording/storage";
+
+type Loaded = { run: FinishedRunMeta; points: Point[] } | "missing" | null;
 
 export default function RunDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const run = id ? readRunMeta(id) : null;
+  const [loaded, setLoaded] = useState<Loaded>(null);
 
-  if (!run || run.endedAt === null) {
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const db = await getReadyDb();
+      const run = id ? await loadRun(db, id) : null;
+      if (cancelled) return;
+      setLoaded(run ? { run, points: await loadPoints(db, run.id) } : "missing");
+    })().catch(() => {
+      if (!cancelled) setLoaded("missing");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loaded === null) {
+    return (
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.text}>Loading...</Text>
+      </ScrollView>
+    );
+  }
+  if (loaded === "missing" || loaded.run.endedAt === null) {
     return (
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.text}>This run was not found.</Text>
@@ -19,9 +46,10 @@ export default function RunDetailScreen() {
     );
   }
 
-  const points = readPoints(run.id);
-  const stats = computeStats(points, run.pauses, run.endedAt);
-  const clockMs = finishedDurationMs(run.startedAt, run.endedAt, run.pauses);
+  const { run, points } = loaded;
+  const endedAt = run.endedAt as number;
+  const stats = computeStats(points, run.pauses, endedAt);
+  const clockMs = finishedDurationMs(run.startedAt, endedAt, run.pauses);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
